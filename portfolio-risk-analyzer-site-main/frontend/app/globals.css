@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #121212;
+  --color-foreground: #ffffff;
+  --color-card: #1e1e1e;
+  --color-card-foreground: #ffffff;
+  --color-popover: #1e1e1e;
+  --color-popover-foreground: #ffffff;
+  --color-primary: #ffb946;
+  --color-primary-foreground: #121212;
+  --color-secondary: #2c2c2c;
+  --color-secondary-foreground: #a0a0a0;
+  --color-muted: #2c2c2c;
+  --color-muted-foreground: #808080;
+  --color-accent: #333333;
+  --color-accent-foreground: #ffb946;
+  --color-destructive: #e84f4f;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #2c2c2c;
+  --color-input: #1a1a1a;
+  --color-ring: #ffb946;
+  --color-success: #2ac479;
+  --radius: 0.5rem;
+}
+
+:root {
+  --background: var(--color-background);
+  --foreground: var(--color-foreground);
+  --card: var(--color-card);
+  --card-foreground: var(--color-card-foreground);
+  --popover: var(--color-popover);
+  --popover-foreground: var(--color-popover-foreground);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-primary-foreground);
+  --secondary: var(--color-secondary);
+  --secondary-foreground: var(--color-secondary-foreground);
+  --muted: var(--color-muted);
+  --muted-foreground: var(--color-muted-foreground);
+  --accent: var(--color-accent);
+  --accent-foreground: var(--color-accent-foreground);
+  --destructive: var(--color-destructive);
+  --destructive-foreground: var(--color-destructive-foreground);
+  --border: var(--color-border);
+  --input: var(--color-input);
+  --ring: var(--color-ring);
+  --radius: 0.5rem;
+  --success: var(--color-success);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+}
+
+/* Simply Wall St Style Cards */
+.sws-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.sws-card:hover {
+  border-color: #444;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* Glassmorphism utility */
+.glass {
+  background: rgba(30, 30, 30, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #121212;
+}
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #444;
+}
+
+/* SWS Specifics */
+.text-success { color: #2ac479; }
+.text-danger { color: #e84f4f; }
+.text-warning { color: #ffb946; }
+
+.bg-success-subtle { background: rgba(42, 196, 121, 0.1); }
+.bg-danger-subtle { background: rgba(232, 79, 79, 0.1); }
+.bg-warning-subtle { background: rgba(255, 185, 70, 0.1); }
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
