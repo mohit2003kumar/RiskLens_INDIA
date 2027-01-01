@@ -4,10 +4,6 @@ import numpy as np, pandas as pd, streamlit as st, yfinance as yf
 import plotly.express as px, plotly.graph_objects as go
 
 st.set_page_config(page_title="RiskLens India", page_icon="📊", layout="wide")
-DISCLAIMER = ("This tool is for educational and informational purposes only and is not investment advice or a "
- "recommendation to buy, sell or hold any security. Calculations are based on historical data, which may be "
- "delayed or inaccurate. Past performance does not guarantee future results. Consult a SEBI-registered "
- "investment adviser before making investment decisions.")
 SECTORS = {"RELIANCE":"Energy","ONGC":"Energy","TCS":"IT","INFY":"IT","WIPRO":"IT","HCLTECH":"IT",
  "HDFCBANK":"Financials","ICICIBANK":"Financials","SBIN":"Financials","AXISBANK":"Financials",
  "KOTAKBANK":"Financials","BAJFINANCE":"Financials","ITC":"Consumer","HINDUNILVR":"Consumer",
@@ -31,19 +27,28 @@ def prices(tickers, start):
     d = yf.download(list(tickers), start=start, auto_adjust=True, progress=False)["Close"]
     return d.to_frame(tickers[0]) if isinstance(d, pd.Series) else d
 
-def footer():
-    st.divider(); st.caption(DISCLAIMER)
-    st.caption("Built on open-source code by Nirmit Patel (MIT License).")
-
 def stop(msg):
-    st.error(msg); footer(); st.stop()
+    st.error(msg); st.stop()
 
-st.title("📊 RiskLens India")
-st.write("See how risky your stock portfolio is, in plain English. No signup.")
-with st.expander("Your portfolio", expanded=True):
+st.markdown("""<style>
+.block-container{padding-top:3.5rem;max-width:1200px}
+.hero{background:linear-gradient(120deg,#0B3B36,#0F766E 60%,#14B8A6);color:#fff;padding:28px 32px;border-radius:18px;margin-bottom:20px}
+.hero h1{color:#fff;margin:0;padding:0;font-size:2.2rem}.hero p{margin:6px 0 0;opacity:.9}
+[data-testid="stMetric"]{background:#fff;border:1px solid #D7E7E3;border-radius:14px;padding:14px 18px;box-shadow:0 2px 10px rgba(11,59,54,.06)}
+[data-testid="stSidebar"]{border-right:1px solid #D7E7E3}
+.stTabs [data-baseweb="tab-list"]{gap:6px;flex-wrap:wrap}
+.stTabs [data-baseweb="tab"]{background:#E6F2EF;border-radius:999px;padding:4px 18px}
+.stTabs [aria-selected="true"]{background:#0F766E;color:#fff}
+.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"]{display:none}
+</style>
+<div class="hero"><h1>RiskLens India</h1><p>Know the risk in your portfolio, in plain English.</p></div>""", unsafe_allow_html=True)
+px.defaults.template = "plotly_white"
+px.defaults.color_discrete_sequence = ["#0F766E"]
+with st.sidebar:
+    st.header("Your portfolio")
     table = st.data_editor(pd.DataFrame({"Stock":["RELIANCE","TCS","HDFCBANK","ITC","SUNPHARMA"],
         "Weight %":[25.0,20,25,15,15]}), num_rows="dynamic", use_container_width=True)
-    a, b, c, d = st.columns(4)
+    a = b = c = d = st
     amount = a.number_input("Investment (₹)", 1000, value=500000, step=10000)
     bench_name = b.selectbox("Benchmark", ["Nifty 50", "Sensex"])
     years = c.selectbox("History (years)", [1,2,3,5,10], index=2)
@@ -84,6 +89,9 @@ share = w * (cov @ w) / (w @ cov @ w)
 corr = R.corr()
 short = lambda t: t.replace(".NS", "")
 
+for col, k, v in zip(st.columns(4), ["Risk score", "Risk level", "Investment", "Stocks"],
+                     [f"{score:.0f} / 100", band, inr(amount), str(len(names))]):
+    col.metric(k, v)
 t1, t2, t3, t4, t5 = st.tabs(["Risk Score","Heatmaps","Stress Test","Monte Carlo","In Plain Words"])
 with t1:
     st.plotly_chart(go.Figure(go.Indicator(mode="gauge+number", value=score, title={"text":band + " risk"},
@@ -163,5 +171,5 @@ with t5:
             "Diversification is good." if avg < .3 else "Diversification is moderate.")
     else: lines.append("With one stock, there is no diversification.")
     lines.append("Return for the risk taken has been " + ("weak." if sharpe < .5 else "strong." if sharpe > 1 else "moderate."))
-    for line in lines: st.markdown("- " + line)
-footer()
+    for line in lines:
+        with st.container(border=True): st.markdown(line)
