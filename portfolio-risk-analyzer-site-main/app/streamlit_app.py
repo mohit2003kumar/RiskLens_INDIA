@@ -2,6 +2,7 @@
 # Copyright (c) 2025 Nirmit Patel, MIT License (see LICENSE)
 import numpy as np, pandas as pd, streamlit as st, yfinance as yf
 import plotly.express as px, plotly.graph_objects as go
+import account
 
 st.set_page_config(page_title="RiskLens India", page_icon="📊", layout="wide")
 SECTORS = {"RELIANCE":"Energy","ONGC":"Energy","TCS":"IT","INFY":"IT","WIPRO":"IT","HCLTECH":"IT",
@@ -31,6 +32,7 @@ def stop(msg):
     st.error(msg); st.stop()
 
 st.markdown("""<style>
+[data-testid="stToolbar"],[data-testid="stToolbarActions"],footer{display:none!important}
 .block-container{padding-top:3.5rem;max-width:1200px}
 .hero{background:linear-gradient(120deg,#0B3B36,#0F766E 60%,#14B8A6);color:#fff;padding:28px 32px;border-radius:18px;margin-bottom:20px}
 .hero h1{color:#fff;margin:0;padding:0;font-size:2.2rem}.hero p{margin:6px 0 0;opacity:.9}
@@ -46,13 +48,25 @@ px.defaults.template = "plotly_white"
 px.defaults.color_discrete_sequence = ["#0F766E"]
 with st.sidebar:
     st.header("Your portfolio")
-    table = st.data_editor(pd.DataFrame({"Stock":["RELIANCE","TCS","HDFCBANK","ITC","SUNPHARMA"],
-        "Weight %":[25.0,20,25,15,15]}), num_rows="dynamic", use_container_width=True)
+    up = st.file_uploader("Upload CSV (columns: Stock, Weight %)", type="csv")
+    if up and st.session_state.get("file") != up.file_id:
+        st.session_state.file = up.file_id
+        try:
+            rows = pd.read_csv(up)[["Stock", "Weight %"]].dropna()
+            rows["Weight %"] = rows["Weight %"].astype(float)
+            account.load(rows.to_dict("records"))
+        except (KeyError, ValueError):
+            st.error("The CSV needs Stock and Weight % columns.")
+    default = [{"Stock": k, "Weight %": v} for k, v in
+               [("RELIANCE",25.0),("TCS",20),("HDFCBANK",25),("ITC",15),("SUNPHARMA",15)]]
+    table = st.data_editor(pd.DataFrame(st.session_state.get("holdings", default)), num_rows="dynamic",
+        use_container_width=True, key=f"ed{st.session_state.get('ver', 0)}")
     a = b = c = d = st
     amount = a.number_input("Investment (₹)", 1000, value=500000, step=10000)
     bench_name = b.selectbox("Benchmark", ["Nifty 50", "Sensex"])
     years = c.selectbox("History (years)", [1,2,3,5,10], index=2)
     rf = d.number_input("Risk-free rate %", 0.0, 20.0, 7.0) / 100
+    account.panel(table.dropna().to_dict("records"))
 
 table = table.dropna()
 table = table[(table["Stock"].astype(str).str.strip() != "") & (table["Weight %"] > 0)]
@@ -92,7 +106,7 @@ short = lambda t: t.replace(".NS", "")
 for col, k, v in zip(st.columns(4), ["Risk score", "Risk level", "Investment", "Stocks"],
                      [f"{score:.0f} / 100", band, inr(amount), str(len(names))]):
     col.metric(k, v)
-t1, t2, t3, t4, t5 = st.tabs(["Risk Score","Heatmaps","Stress Test","Monte Carlo","In Plain Words"])
+t1, t2, t3, t4, t5, t6 = st.tabs(["Risk Score","Heatmaps","Stress Test","Monte Carlo","In Plain Words","Pricing"])
 with t1:
     st.plotly_chart(go.Figure(go.Indicator(mode="gauge+number", value=score, title={"text":band + " risk"},
         number={"valueformat":".0f"}, gauge={"axis":{"range":[0,100]}, "bar":{"color":"#12312C"},
@@ -173,3 +187,13 @@ with t5:
     lines.append("Return for the risk taken has been " + ("weak." if sharpe < .5 else "strong." if sharpe > 1 else "moderate."))
     for line in lines:
         with st.container(border=True): st.markdown(line)
+    report = "RiskLens India report\n\n" + "\n".join("- " + x.replace("**", "") for x in lines)
+    st.download_button("Download report", report, "risklens_report.txt")
+with t6:
+    st.caption("Planned plans. Payments are not live yet.")
+    for col, (name, price, text) in zip(st.columns(3), [
+        ("Free", "₹0", "Up to 5 stocks, risk score and heatmaps"),
+        ("Retail Pro", "₹99–199 / month", "Unlimited stocks, all stress tests, reports, saved portfolios"),
+        ("Adviser", "₹1,500–5,000 / month", "Multiple clients and branded reports")]):
+        with col.container(border=True):
+            st.subheader(name); st.markdown(f"**{price}**"); st.write(text)
